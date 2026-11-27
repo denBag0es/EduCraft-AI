@@ -135,6 +135,26 @@
                     </div>
 
                     <form id="generator-form" onsubmit="handleGenerateSubmit(event)" class="space-y-4">
+                        <!-- 0. Gemini API Key (Untuk Hosting Vercel / GitHub Pages) -->
+                        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label for="inp-apikey" class="block text-xs font-bold text-amber-900">
+                                    Gemini API Key (Wajib diisi jika di-hosting di Vercel/GitHub)
+                                </label>
+                                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-1">
+                                    <span>Dapatkan API Key Gratis</span>
+                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                </a>
+                            </div>
+                            <div class="relative">
+                                <i data-lucide="key-round" class="w-4 h-4 text-amber-600 absolute left-3.5 top-3"></i>
+                                <input type="password" id="inp-apikey" oninput="saveApiKeyLocal(this.value)" placeholder="Tempel API Key Gemini Anda di sini (AIzaSy...)" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-amber-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                            <p class="text-[11px] text-amber-800 leading-snug">
+                                *API Key hanya disimpan secara lokal di browser Anda (<code>localStorage</code>) dan tidak pernah dikirim ke server mana pun selain Google API.
+                            </p>
+                        </div>
+
                         <!-- 1. Nama Guru -->
                         <div>
                             <label for="inp-teacher" class="block text-xs font-bold text-slate-700 mb-1.5">
@@ -1286,8 +1306,18 @@ Rancang dan hasilkan konten pembelajaran interaktif lengkap dalam format JSON ya
                     loadingBar.style.width = "70%";
                 }, 2500);
 
-                const apiKey = ""; // Canvas provides key automatically at runtime
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                // Gunakan API Key dari input form / localStorage (wajib saat deploy di Vercel/GitHub)
+                const userApiKey = (document.getElementById('inp-apikey')?.value || localStorage.getItem('eduforge_gemini_api_key') || "").trim();
+                const apiKey = userApiKey;
+                
+                if (!apiKey && window.location.hostname !== 'localhost' && !window.location.hostname.includes('googleusercontent') && !window.location.hostname.includes('webcontainer')) {
+                    loadingView.classList.add('hidden');
+                    showToast("Masukkan Gemini API Key Anda terlebih dahulu pada kotak kuning di atas!");
+                    document.getElementById('inp-apikey')?.focus();
+                    return;
+                }
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
                 const payload = {
                     contents: [{ parts: [{ text: userPrompt }] }],
@@ -2006,6 +2036,12 @@ Rancang dan hasilkan konten pembelajaran interaktif lengkap dalam format JSON ya
         }
 
         // --- 12. MODALS & TOAST ---
+        function saveApiKeyLocal(val) {
+            try {
+                localStorage.setItem('eduforge_gemini_api_key', val.trim());
+            } catch (e) {}
+        }
+
         function openGlossaryModal() { document.getElementById('glossary-modal').classList.remove('hidden'); }
         function closeGlossaryModal() { document.getElementById('glossary-modal').classList.add('hidden'); }
         function toggleRubricModal() { document.getElementById('rubric-modal').classList.toggle('hidden'); }
@@ -2021,9 +2057,16 @@ Rancang dan hasilkan konten pembelajaran interaktif lengkap dalam format JSON ya
             }, 3400);
         }
 
-        // Initialize Icons on Load
+        // Initialize Icons & Restore Saved API Key on Load
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
+            try {
+                const savedKey = localStorage.getItem('eduforge_gemini_api_key');
+                const keyInput = document.getElementById('inp-apikey');
+                if (savedKey && keyInput) {
+                    keyInput.value = savedKey;
+                }
+            } catch (e) {}
         });
     </script>
 </body>
